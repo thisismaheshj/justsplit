@@ -42,10 +42,20 @@ export function selectBalances(
   );
 }
 
+/**
+ * Who should pay whom. Ordered by what the expenses alone say, so recording a
+ * settlement only ever removes or shrinks the line it paid; the others stay
+ * put. A new expense can still redraw them, because it changes who owes what.
+ */
 export function selectSimplifiedDebts(
   state: Pick<AppState, 'expenses' | 'settlements' | 'people'>,
 ): DebtTransfer[] {
-  return simplifyDebts(selectBalances(state));
+  const fromExpensesOnly = computeBalances(
+    state.expenses,
+    [],
+    state.people.map((p) => p.id),
+  );
+  return simplifyDebts(selectBalances(state), fromExpensesOnly);
 }
 
 export function selectTotalSpend(state: Pick<AppState, 'expenses'>): number {

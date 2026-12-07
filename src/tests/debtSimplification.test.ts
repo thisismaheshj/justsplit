@@ -105,3 +105,67 @@ describe('simplifyDebts', () => {
     expect(Object.values(after).every((v) => v === 0)).toBe(true);
   });
 });
+
+/**
+ * A real group's numbers (paise), names replaced. d2 paid c3 the ₹1,811.82
+ * suggested to them; with suggestions ranked by the live balances, d3's
+ * separate ₹15.54 to c3 moved to d2 and four other lines were redrawn.
+ */
+describe('recording a suggested payment', () => {
+  const expensesOnly: BalanceMap = { c1: 1167824, c2: 60408, c3: 5146, d1: -302463, d2: -222187, d3: -66962, k: -641766 };
+  // Earlier settlements: k paid c1 6,417.66; c3 paid c1 1,825.90; d3 paid c3 50.
+  const beforePayment: BalanceMap = { c1: 343468, c2: 60408, c3: 182736, d1: -302463, d2: -222187, d3: -61962, k: 0 };
+  const afterPayment: BalanceMap = { ...beforePayment, c3: 1554, d2: -41005 };
+
+  it('shows the old suggestions minus the paid line, not a reshuffle', () => {
+    // What the group saw before the payment (old ranking by live balances).
+    const shownBefore = simplifyDebts(beforePayment);
+    const paid = { from: 'd2', to: 'c3', amount: 181182 };
+    expect(shownBefore).toContainEqual(paid);
+    expect(shownBefore).toContainEqual({ from: 'd3', to: 'c3', amount: 1554 });
+
+    // The reshuffle that was reported: d3's ₹15.54 to c3 had moved to d2.
+    expect(simplifyDebts(afterPayment)).toContainEqual({ from: 'd2', to: 'c3', amount: 1554 });
+
+    // Ranked by expenses only: exactly the earlier list without the paid line.
+    const after = simplifyDebts(afterPayment, expensesOnly);
+    const sortKey = (t: { from: string; to: string }) => `${t.from}>${t.to}`;
+    const sorted = (list: typeof after) => [...list].sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
+    expect(sorted(after)).toEqual(sorted(shownBefore.filter((t) => !(t.from === paid.from && t.to === paid.to))));
+  });
+
+  it('stays stable for any suggested payment, full or partial, in random groups', () => {
+    let seed = 7;
+    const random = () => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return seed / 2147483648;
+    };
+    for (let round = 0; round < 300; round += 1) {
+      const ids = Array.from({ length: 3 + Math.floor(random() * 6) }, (_, i) => `p${i}`);
+      const ranks: BalanceMap = {};
+      const live: BalanceMap = {};
+      ids.forEach((id) => {
+        ranks[id] = Math.round((random() - 0.5) * 100000);
+        live[id] = Math.round((random() - 0.5) * 100000);
+      });
+      // Balances always net to zero.
+      live[ids[0]] -= Object.values(live).reduce((a, b) => a + b, 0);
+
+      const plan = simplifyDebts(live, ranks);
+      if (plan.length === 0) continue;
+      const pick = plan[Math.floor(random() * plan.length)];
+      const pay = random() < 0.5 ? pick.amount : Math.max(1, Math.floor(pick.amount * random()));
+      const next = { ...live, [pick.from]: live[pick.from] + pay, [pick.to]: live[pick.to] - pay };
+
+      const expected = plan
+        .map((t) => (t === pick ? { ...t, amount: t.amount - pay } : t))
+        .filter((t) => t.amount > 0);
+      expect(simplifyDebts(next, ranks)).toEqual(expected);
+    }
+  });
+
+  it('matches the old suggestions when there are no settlements to rank around', () => {
+    const balances: BalanceMap = { a: 700, b: 300, c: -600, d: -400 };
+    expect(simplifyDebts(balances, balances)).toEqual(simplifyDebts(balances));
+  });
+});
