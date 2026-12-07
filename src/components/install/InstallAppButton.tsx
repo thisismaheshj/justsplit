@@ -66,7 +66,7 @@ export function InstallAppButton() {
   }
 
   return (
-    <div className="fixed right-4 z-40 flex items-center gap-1 rounded-full border border-border bg-card/95 p-1 pl-1 shadow-lg backdrop-blur-xl bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-6 md:right-6">
+    <div className="hide-while-typing fixed right-4 z-40 flex items-center gap-1 rounded-full border border-border bg-card/95 p-1 pl-1 shadow-lg backdrop-blur-xl bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-6 md:right-6">
       <button
         type="button"
         onClick={() => void onInstall()}

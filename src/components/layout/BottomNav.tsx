@@ -16,7 +16,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Main"
-      className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-card/85 backdrop-blur-xl backdrop-saturate-150 md:hidden"
+      className="hide-while-typing safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-card/85 backdrop-blur-xl backdrop-saturate-150 md:hidden"
     >
       <ul className="flex h-16 items-stretch">
         {left.map((item) => (

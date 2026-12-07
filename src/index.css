@@ -138,6 +138,14 @@
     font-weight: 400;
     letter-spacing: -0.01em;
   }
+  /* Pinned bars step aside while the on-screen keyboard is up (lib/keyboard.ts).
+     Phone layouts only: from md up the Save bars sit in the page, where hiding
+     one would move what is below it. */
+  @media (max-width: 767px) {
+    .keyboard-open .hide-while-typing {
+      display: none;
+    }
+  }
   .safe-bottom {
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
