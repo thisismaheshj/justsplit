@@ -89,6 +89,12 @@ export interface Settlement {
   /** "YYYY-MM-DD" */
   date: string;
   note?: string;
+  /** Account that recorded it; only they may change it (migration 0023). */
+  createdBy?: string;
+  /** Edits so far, at most MAX_EXPENSE_EDITS. */
+  editCount?: number;
+  /** When it was last edited; absent if never. */
+  editedAt?: string;
   createdAt: string;
   updatedAt: string;
 }

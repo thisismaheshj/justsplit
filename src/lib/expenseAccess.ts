@@ -1,9 +1,10 @@
-import type { Expense } from '@/types';
+import type { Expense, Settlement } from '@/types';
 
 /**
- * Mirrors migration 0019, which is what actually enforces these: the app uses
- * them to show the right buttons and explain why one is missing, the database
- * refuses anything that gets past it.
+ * Mirrors migrations 0019 (expenses) and 0023 (settlements), which are what
+ * actually enforce these: the app uses them to show the right buttons and
+ * explain why one is missing, the database refuses anything that gets past it.
+ * Both kinds of entry follow the same rules, so expenseAccess serves both.
  */
 export const MAX_EXPENSE_EDITS = 2;
 
@@ -34,5 +35,16 @@ export function isSameExpense(prev: Expense, next: Expense): boolean {
     prev.date === next.date &&
     (prev.note ?? '') === (next.note ?? '') &&
     split(prev) === split(next)
+  );
+}
+
+/** True when saving `next` over `prev` would change nothing a person could see. */
+export function isSameSettlement(prev: Settlement, next: Settlement): boolean {
+  return (
+    prev.from === next.from &&
+    prev.to === next.to &&
+    prev.amount === next.amount &&
+    prev.date === next.date &&
+    (prev.note ?? '') === (next.note ?? '')
   );
 }

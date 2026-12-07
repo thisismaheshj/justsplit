@@ -157,15 +157,18 @@ export type Database = {
       }
       settlements: {
         Row: {
-          amount: number; created_at: string; date: string; from_member: string; group_id: string
+          amount: number; created_at: string; created_by: string | null; date: string
+          edit_count: number; edited_at: string | null; from_member: string; group_id: string
           id: string; note: string | null; to_member: string; updated_at: string
         }
         Insert: {
-          amount: number; created_at?: string; date: string; from_member: string; group_id: string
+          amount: number; created_at?: string; created_by?: string | null; date: string
+          edit_count?: number; edited_at?: string | null; from_member: string; group_id: string
           id?: string; note?: string | null; to_member: string; updated_at?: string
         }
         Update: {
-          amount?: number; created_at?: string; date?: string; from_member?: string; group_id?: string
+          amount?: number; created_at?: string; created_by?: string | null; date?: string
+          edit_count?: number; edited_at?: string | null; from_member?: string; group_id?: string
           id?: string; note?: string | null; to_member?: string; updated_at?: string
         }
         Relationships: []

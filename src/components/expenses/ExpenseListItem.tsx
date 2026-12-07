@@ -58,6 +58,7 @@ export function ExpenseListItem({
             <ArrowRight className="size-3" aria-hidden />
             {to && <Avatar person={to} size="xs" />}
             {showDate && <span>· {formatRelativeDay(transaction.date)}</span>}
+            {(transaction.editCount ?? 0) > 0 && <span>· Edited</span>}
             {transaction.note && <span className="truncate">· {transaction.note}</span>}
           </span>
         </span>

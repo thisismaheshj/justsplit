@@ -20,7 +20,7 @@ import { generateId, recurringOccurrenceId } from '@/lib/id';
 import { todayString } from '@/lib/date';
 import { errorMessage } from '@/lib/utils';
 import { useAuthStore } from '@/store/useAuthStore';
-import { expenseAccess, isSameExpense } from '@/lib/expenseAccess';
+import { expenseAccess, isSameExpense, isSameSettlement } from '@/lib/expenseAccess';
 
 /** Remembers which group you were last looking at. The ledger itself is not
  *  cached here -- Postgres is the source of truth. */
@@ -435,7 +435,7 @@ export const useGroupStore = create<GroupStore>()((set, get) => {
 
     addSettlement: (input) => {
       const groupId = requireGroup();
-      const settlement = api.buildSettlementRecord(input);
+      const settlement = api.buildSettlementRecord(input, undefined, useAuthStore.getState().user?.id);
       optimistic(
         () => set((s) => ({ settlements: [...s.settlements, settlement] })),
         () => api.saveSettlement(groupId, settlement),
@@ -447,6 +447,17 @@ export const useGroupStore = create<GroupStore>()((set, get) => {
     updateSettlement: (id, input) => {
       const groupId = requireGroup();
       const existing = get().settlements.find((s) => s.id === id);
+      if (existing) {
+        // As with expenses: the screens only offer Edit when it is allowed,
+        // and the database (migration 0023) is what enforces it.
+        if (!expenseAccess(existing, useAuthStore.getState().user?.id).canEdit) {
+          toast.error('You cannot edit this settlement', {
+            description: 'Only the person who recorded it can, and only twice.',
+          });
+          return;
+        }
+        if (isSameSettlement(existing, api.buildSettlementRecord(input, existing))) return;
+      }
       const settlement = api.buildSettlementRecord(input, existing);
       optimistic(
         () => set((s) => ({ settlements: s.settlements.map((x) => (x.id === id ? settlement : x)) })),
@@ -456,6 +467,11 @@ export const useGroupStore = create<GroupStore>()((set, get) => {
     },
 
     deleteSettlement: (id) => {
+      const existing = get().settlements.find((s) => s.id === id);
+      if (existing && !expenseAccess(existing, useAuthStore.getState().user?.id).canDelete) {
+        toast.error('You cannot delete this settlement', { description: 'Only the person who recorded it can.' });
+        return;
+      }
       optimistic(
         () => set((s) => ({ settlements: s.settlements.filter((x) => x.id !== id) })),
         () => api.deleteSettlement(id),

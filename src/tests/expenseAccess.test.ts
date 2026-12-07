@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { expenseAccess, isSameExpense, MAX_EXPENSE_EDITS } from '@/lib/expenseAccess';
-import { buildExpenseRecord } from '@/lib/groupsApi';
-import type { ExpenseInput } from '@/types';
+import { expenseAccess, isSameExpense, isSameSettlement, MAX_EXPENSE_EDITS } from '@/lib/expenseAccess';
+import { buildExpenseRecord, buildSettlementRecord } from '@/lib/groupsApi';
+import type { ExpenseInput, SettlementInput } from '@/types';
 
 const input: ExpenseInput = {
   description: 'Dinner',
@@ -65,5 +65,28 @@ describe('edit counting', () => {
       created,
     );
     expect(isSameExpense(created, fewerPeople)).toBe(false);
+  });
+});
+
+describe('settlements follow the same rules', () => {
+  const payment: SettlementInput = { from: 'm2', to: 'm1', amount: 1554, date: '2026-12-07' };
+
+  it('records who added it, and only they may change it, twice', () => {
+    const recorded = buildSettlementRecord(payment, undefined, 'me');
+    expect(recorded).toMatchObject({ createdBy: 'me', editCount: 0 });
+    expect(expenseAccess(recorded, 'me')).toMatchObject({ canEdit: true, canDelete: true, editsLeft: 2 });
+    expect(expenseAccess(recorded, 'someone-else')).toMatchObject({ canEdit: false, canDelete: false });
+
+    const once = buildSettlementRecord({ ...payment, amount: 1600 }, recorded, 'someone-else');
+    const twice = buildSettlementRecord({ ...payment, note: 'UPI' }, once);
+    expect(once.createdBy).toBe('me');
+    expect(twice.editCount).toBe(2);
+    expect(expenseAccess(twice, 'me')).toMatchObject({ canEdit: false, canDelete: true });
+  });
+
+  it('does not count saving an unchanged settlement as an edit', () => {
+    const recorded = buildSettlementRecord(payment, undefined, 'me');
+    expect(isSameSettlement(recorded, buildSettlementRecord(payment, recorded))).toBe(true);
+    expect(isSameSettlement(recorded, buildSettlementRecord({ ...payment, to: 'm3' }, recorded))).toBe(false);
   });
 });

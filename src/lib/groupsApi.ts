@@ -136,7 +136,7 @@ export async function loadGroup(groupId: string): Promise<GroupSnapshot> {
         .eq('group_id', groupId),
       client
         .from('settlements')
-        .select('id, from_member, to_member, amount, date, note, created_at, updated_at')
+        .select('id, from_member, to_member, amount, date, note, created_by, edit_count, edited_at, created_at, updated_at')
         .eq('group_id', groupId),
       client
         .from('recurring_expenses')
@@ -180,6 +180,9 @@ export async function loadGroup(groupId: string): Promise<GroupSnapshot> {
     amount: s.amount,
     date: s.date,
     note: s.note ?? undefined,
+    createdBy: s.created_by ?? undefined,
+    editCount: s.edit_count,
+    editedAt: s.edited_at ?? undefined,
     createdAt: s.created_at,
     updatedAt: s.updated_at,
   }));
@@ -423,7 +426,7 @@ export async function saveSettlement(groupId: string, s: Settlement): Promise<vo
 export async function deleteSettlement(id: string): Promise<void> {
   const { data, error } = await db().from('settlements').delete().eq('id', id).select('id');
   if (error) throw error;
-  expectDeleted(data, 'That settlement was already removed. Reload to see the latest.');
+  expectDeleted(data, 'Only the person who recorded this settlement can delete it.');
 }
 
 export async function saveRecurring(groupId: string, r: RecurringExpense): Promise<string> {
@@ -595,9 +598,11 @@ export function buildExpenseRecord(
   };
 }
 
+/** As buildExpenseRecord: the adder and edit counters mirror migration 0023. */
 export function buildSettlementRecord(
   input: SettlementInput,
   existing?: Settlement,
+  userId?: string,
 ): Settlement {
   const now = new Date().toISOString();
   return {
@@ -608,6 +613,9 @@ export function buildSettlementRecord(
     amount: input.amount,
     date: input.date,
     note: input.note?.trim() || undefined,
+    createdBy: existing ? existing.createdBy : userId,
+    editCount: existing ? (existing.editCount ?? 0) + 1 : 0,
+    editedAt: existing ? now : undefined,
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,
   };

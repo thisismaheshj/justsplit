@@ -17,6 +17,7 @@ import { SuggestedSettlements } from './SuggestedSettlements';
 import { useGroupStore } from '@/store/useGroupStore';
 import { selectActivePeople, selectSimplifiedDebts } from '@/store/selectors';
 import { validateSettlement } from '@/lib/validation';
+import { MAX_EXPENSE_EDITS } from '@/lib/expenseAccess';
 import { toInputString, toMinorUnits } from '@/lib/currency';
 import { todayString } from '@/lib/date';
 import type { DebtTransfer } from '@/types';
@@ -140,7 +141,11 @@ export function SettleUpForm() {
       <form onSubmit={submit} noValidate className="flex flex-col gap-6 pb-24 md:pb-8">
         <SectionHeader
           title={editing ? 'Edit settlement' : 'Record a payment'}
-          description="Balances update the moment you save."
+          description={
+            editing
+              ? `Balances update the moment you save. ${MAX_EXPENSE_EDITS - (editing.editCount ?? 0)} of ${MAX_EXPENSE_EDITS} edits left.`
+              : 'Balances update the moment you save.'
+          }
         />
 
         <Card className="flex flex-col gap-5 p-5">
