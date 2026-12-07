@@ -74,14 +74,17 @@ export function SettleUpForm() {
     const qFrom = searchParams.get('from');
     const qTo = searchParams.get('to');
     const qAmount = searchParams.get('amount');
-    if (qFrom) setFrom(qFrom);
-    if (qTo) setTo(qTo);
+    // A deep link to a payment between two other people (an old link or
+    // bookmark) is ignored: it could never be saved.
+    const linkUsable = !qFrom || !qTo || canRecordPayment(store.people, userId, qFrom, qTo);
+    if (linkUsable && qFrom) setFrom(qFrom);
+    if (linkUsable && qTo) setTo(qTo);
     // A payment has to involve you, so start from "you paid".
-    if (!qFrom && !qTo && mySeatId) setFrom(mySeatId);
-    if (qAmount && Number.isFinite(Number(qAmount))) {
+    if ((!linkUsable || (!qFrom && !qTo)) && mySeatId) setFrom(mySeatId);
+    if (linkUsable && qAmount && Number.isFinite(Number(qAmount))) {
       setAmountText(toInputString(Number(qAmount), currency));
     }
-  }, [editing, searchParams, currency, mySeatId]);
+  }, [editing, searchParams, currency, mySeatId, store.people, userId]);
 
   const amount = amountText.trim() ? toMinorUnits(amountText, currency) : 0;
 

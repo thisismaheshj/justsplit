@@ -5,9 +5,15 @@ import { Avatar } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { formatAbsCurrency } from '@/lib/currency';
+import { useAuthStore } from '@/store/useAuthStore';
+import { canRecordPayment } from '@/lib/expenseAccess';
 import type { DebtTransfer, Person } from '@/types';
 
-/** Simplified "who owes who" plan, each row deep-linking into Settle Up. */
+/**
+ * Simplified "who owes who" plan. Rows you are part of deep-link into Settle
+ * Up; the rest are shown for the full picture without a Settle button, since
+ * only the payer or the person paid can record a payment (migration 0024).
+ */
 export function WhoOwesWho({
   transfers,
   people,
@@ -18,6 +24,7 @@ export function WhoOwesWho({
   currency: string;
 }) {
   const byId = (id: string) => people.find((p) => p.id === id);
+  const userId = useAuthStore((s) => s.user?.id);
 
   if (transfers.length === 0) {
     return (
@@ -64,13 +71,15 @@ export function WhoOwesWho({
                   </span>
                 </p>
 
-                <Button asChild variant="secondary" size="sm">
-                  <Link
-                    to={`/settle-up?from=${transfer.from}&to=${transfer.to}&amount=${transfer.amount}`}
-                  >
-                    Settle
-                  </Link>
-                </Button>
+                {canRecordPayment(people, userId, transfer.from, transfer.to) && (
+                  <Button asChild variant="secondary" size="sm">
+                    <Link
+                      to={`/settle-up?from=${transfer.from}&to=${transfer.to}&amount=${transfer.amount}`}
+                    >
+                      Settle
+                    </Link>
+                  </Button>
+                )}
               </div>
             </motion.div>
           );
