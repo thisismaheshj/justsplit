@@ -16,7 +16,7 @@ export function CategoryPicker({
     <div
       role="radiogroup"
       aria-label="Category"
-      className="flex gap-2 overflow-x-auto pb-1 no-scrollbar sm:flex-wrap sm:overflow-visible"
+      className="relative flex gap-2 overflow-x-auto pb-1 no-scrollbar sm:flex-wrap sm:overflow-visible"
     >
       {categories.map((category) => {
         const Icon = resolveIcon(category.icon);

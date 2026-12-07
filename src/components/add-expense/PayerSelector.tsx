@@ -12,8 +12,11 @@ interface PayerSelectorProps {
 
 /** Single-select avatar row — "who paid". */
 export function PayerSelector({ people, value, onChange, label = 'Paid by' }: PayerSelectorProps) {
+  // relative: each button's screen-reader name is absolutely positioned, and
+  // without a positioned scroller it escaped the row and widened the page.
+  // With 5+ people iOS Safari then zoomed the whole screen out.
   return (
-    <div role="radiogroup" aria-label={label} className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+    <div role="radiogroup" aria-label={label} className="relative flex gap-2 overflow-x-auto pb-1 no-scrollbar">
       {people.map((person) => {
         const selected = person.id === value;
         return (

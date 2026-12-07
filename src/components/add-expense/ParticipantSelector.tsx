@@ -37,7 +37,10 @@ export function ParticipantSelector({
         </button>
       </div>
 
-      <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+      {/* relative: each button's screen-reader name is absolutely positioned,
+          and without a positioned scroller it escaped the row and widened the
+          page. With 5+ people iOS Safari then zoomed the whole screen out. */}
+      <div className="relative flex gap-2 overflow-x-auto pb-1 no-scrollbar">
         {people.map((person) => {
           const isOn = selected.includes(person.id);
           return (
