@@ -1,4 +1,4 @@
-import type { Expense, Settlement } from '@/types';
+import type { Expense, Person, Settlement } from '@/types';
 
 /**
  * Mirrors migrations 0019 (expenses) and 0023 (settlements), which are what
@@ -47,4 +47,18 @@ export function isSameSettlement(prev: Settlement, next: Settlement): boolean {
     prev.date === next.date &&
     (prev.note ?? '') === (next.note ?? '')
   );
+}
+
+/**
+ * A payment can only be recorded by one of the two people in it (migration
+ * 0024): you can't put "Akash paid Deepak" on the books for them. The one
+ * exception is a payment between two members with no account, which nobody
+ * could otherwise record.
+ */
+export function canRecordPayment(people: Person[], userId: string | undefined, from: string, to: string): boolean {
+  const payer = people.find((p) => p.id === from);
+  const payee = people.find((p) => p.id === to);
+  if (!payer || !payee) return false;
+  if (userId && (payer.userId === userId || payee.userId === userId)) return true;
+  return !payer.userId && !payee.userId;
 }

@@ -20,7 +20,7 @@ import { generateId, recurringOccurrenceId } from '@/lib/id';
 import { todayString } from '@/lib/date';
 import { errorMessage } from '@/lib/utils';
 import { useAuthStore } from '@/store/useAuthStore';
-import { expenseAccess, isSameExpense, isSameSettlement } from '@/lib/expenseAccess';
+import { canRecordPayment, expenseAccess, isSameExpense, isSameSettlement } from '@/lib/expenseAccess';
 
 /** Remembers which group you were last looking at. The ledger itself is not
  *  cached here -- Postgres is the source of truth. */
@@ -435,6 +435,11 @@ export const useGroupStore = create<GroupStore>()((set, get) => {
 
     addSettlement: (input) => {
       const groupId = requireGroup();
+      // Backstop for the form's check; migration 0024 is what enforces it.
+      if (!canRecordPayment(get().people, useAuthStore.getState().user?.id, input.from, input.to)) {
+        toast.error('You can only record a payment you made or received.');
+        return '';
+      }
       const settlement = api.buildSettlementRecord(input, undefined, useAuthStore.getState().user?.id);
       optimistic(
         () => set((s) => ({ settlements: [...s.settlements, settlement] })),

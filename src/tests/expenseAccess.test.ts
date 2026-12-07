@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { expenseAccess, isSameExpense, isSameSettlement, MAX_EXPENSE_EDITS } from '@/lib/expenseAccess';
+import { canRecordPayment, expenseAccess, isSameExpense, isSameSettlement, MAX_EXPENSE_EDITS } from '@/lib/expenseAccess';
 import { buildExpenseRecord, buildSettlementRecord } from '@/lib/groupsApi';
-import type { ExpenseInput, SettlementInput } from '@/types';
+import type { ExpenseInput, Person, SettlementInput } from '@/types';
 
 const input: ExpenseInput = {
   description: 'Dinner',
@@ -88,5 +88,24 @@ describe('settlements follow the same rules', () => {
     const recorded = buildSettlementRecord(payment, undefined, 'me');
     expect(isSameSettlement(recorded, buildSettlementRecord(payment, recorded))).toBe(true);
     expect(isSameSettlement(recorded, buildSettlementRecord({ ...payment, to: 'm3' }, recorded))).toBe(false);
+  });
+});
+
+describe('who can record a payment', () => {
+  const person = (id: string, userId?: string): Person => ({ id, name: id, avatarColor: '#000', createdAt: '', userId });
+  const people = [person('me', 'u-me'), person('akash', 'u-akash'), person('deepak', 'u-deepak'), person('g1'), person('g2')];
+
+  it('lets you record a payment you made or received', () => {
+    expect(canRecordPayment(people, 'u-me', 'me', 'akash')).toBe(true);
+    expect(canRecordPayment(people, 'u-me', 'akash', 'me')).toBe(true);
+  });
+
+  it('does not let you record a payment between two other people', () => {
+    expect(canRecordPayment(people, 'u-me', 'akash', 'deepak')).toBe(false);
+    expect(canRecordPayment(people, 'u-me', 'akash', 'g1')).toBe(false);
+  });
+
+  it('allows a payment between two members with no account, which nobody else could record', () => {
+    expect(canRecordPayment(people, 'u-me', 'g1', 'g2')).toBe(true);
   });
 });

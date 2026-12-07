@@ -17,7 +17,8 @@ import { SuggestedSettlements } from './SuggestedSettlements';
 import { useGroupStore } from '@/store/useGroupStore';
 import { selectActivePeople, selectSimplifiedDebts } from '@/store/selectors';
 import { validateSettlement } from '@/lib/validation';
-import { MAX_EXPENSE_EDITS } from '@/lib/expenseAccess';
+import { canRecordPayment, MAX_EXPENSE_EDITS } from '@/lib/expenseAccess';
+import { useAuthStore } from '@/store/useAuthStore';
 import { toInputString, toMinorUnits } from '@/lib/currency';
 import { todayString } from '@/lib/date';
 import type { DebtTransfer } from '@/types';
@@ -28,6 +29,8 @@ export function SettleUpForm() {
   const store = useGroupStore();
   const currency = store.group?.currency ?? 'USD';
 
+  const userId = useAuthStore((s) => s.user?.id);
+  const mySeatId = store.people.find((p) => p.userId === userId)?.id;
   const editId = searchParams.get('edit');
   const editing = store.settlements.find((s) => s.id === editId);
 
@@ -73,10 +76,12 @@ export function SettleUpForm() {
     const qAmount = searchParams.get('amount');
     if (qFrom) setFrom(qFrom);
     if (qTo) setTo(qTo);
+    // A payment has to involve you, so start from "you paid".
+    if (!qFrom && !qTo && mySeatId) setFrom(mySeatId);
     if (qAmount && Number.isFinite(Number(qAmount))) {
       setAmountText(toInputString(Number(qAmount), currency));
     }
-  }, [editing, searchParams, currency]);
+  }, [editing, searchParams, currency, mySeatId]);
 
   const amount = amountText.trim() ? toMinorUnits(amountText, currency) : 0;
 
@@ -85,6 +90,12 @@ export function SettleUpForm() {
     [from, to, amount, date],
   );
   const errors = submitted ? validation.errors : {};
+  // Only the payer or the person paid can record it (migration 0024).
+  const partiesError =
+    from && to && !canRecordPayment(store.people, userId, from, to)
+      ? 'You can only record a payment you made or received.'
+      : undefined;
+  const canSubmit = validation.valid && !partiesError;
 
   const applySuggestion = (transfer: DebtTransfer) => {
     setFrom(transfer.from);
@@ -98,7 +109,7 @@ export function SettleUpForm() {
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     setSubmitted(true);
-    if (!validation.valid) {
+    if (!canSubmit) {
       amountRef.current?.focus();
       return;
     }
@@ -134,6 +145,7 @@ export function SettleUpForm() {
             people={store.people}
             currency={currency}
             onSelect={applySuggestion}
+            canSelect={(t) => canRecordPayment(store.people, userId, t.from, t.to)}
           />
         </section>
       )}
@@ -173,6 +185,11 @@ export function SettleUpForm() {
             />
             {errors.to && <p className="text-caption text-negative">{errors.to}</p>}
           </div>
+          {partiesError && (
+            <p role="status" aria-live="polite" className="text-body text-negative">
+              {partiesError}
+            </p>
+          )}
         </Card>
 
         <AmountField
@@ -226,7 +243,7 @@ export function SettleUpForm() {
             type="submit"
             size="lg"
             loading={saving}
-            disabled={!validation.valid}
+            disabled={!canSubmit}
             className="flex-1 md:flex-none md:px-8"
           >
             <HandCoins aria-hidden />
