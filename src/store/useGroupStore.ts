@@ -16,7 +16,7 @@ import { computeSplit } from '@/lib/calculations';
 import { generateDueRecurringExpenses, anchorDayOf, nextOccurrence } from '@/lib/recurring';
 import { DEFAULT_CATEGORIES, categoryIdFromLabel, isDefaultCategory } from '@/lib/categories';
 import { colorFromString } from '@/lib/avatar';
-import { generateId } from '@/lib/id';
+import { generateId, recurringOccurrenceId } from '@/lib/id';
 import { todayString } from '@/lib/date';
 import { errorMessage } from '@/lib/utils';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -523,7 +523,15 @@ export const useGroupStore = create<GroupStore>()((set, get) => {
       const groupId = state.groupId;
       const created: Expense[] = [];
       for (const id of ids) {
-        for (const input of results[id].expenses) created.push(api.buildExpenseRecord(input, undefined, useAuthStore.getState().user?.id));
+        for (const input of results[id].expenses) {
+          // The same id on every member's device: if two apps catch the same
+          // occurrence falling due, the second save finds the first instead
+          // of charging the group twice.
+          created.push({
+            ...api.buildExpenseRecord(input, undefined, useAuthStore.getState().user?.id),
+            id: recurringOccurrenceId(id, input.date),
+          });
+        }
       }
 
       const updatedTemplates = state.recurringExpenses.map((r) => {
