@@ -17,11 +17,18 @@ import { AccountSection } from './AccountSection';
 
 import { useGroupStore } from '@/store/useGroupStore';
 import { selectActivePeople } from '@/store/selectors';
-import { getCurrency } from '@/lib/currency';
+import { CURRENCIES, decimalDigits, getCurrency } from '@/lib/currency';
 
 export function SettingsPageContent() {
   const navigate = useNavigate();
   const store = useGroupStore();
+  // Amounts are stored in the smallest unit (paise, cents). Relabelling ₹500.00
+  // (50000 paise) as yen, which has no decimals, would show ¥50,000, so once
+  // the group has entries only currencies with the same decimals are offered.
+  const hasEntries = store.expenses.length > 0 || store.settlements.length > 0 || store.recurringExpenses.length > 0;
+  const rescalingCodes = hasEntries
+    ? CURRENCIES.filter((c) => c.decimalDigits !== decimalDigits(store.group?.currency ?? 'USD')).map((c) => c.code)
+    : [];
   const group = store.group;
 
   const [name, setName] = useState(group?.name ?? '');
@@ -112,6 +119,7 @@ export function SettingsPageContent() {
               <CurrencySelector
                 id={fieldProps.id}
                 value={currency.code}
+                disabledCodes={rescalingCodes}
                 onChange={(code) => {
                   store.updateCurrency(code);
                   toast.success(`Now showing amounts in ${code}`);
@@ -123,6 +131,8 @@ export function SettingsPageContent() {
             <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             Changing this only relabels how amounts are shown. Existing values are not converted —
             an expense recorded as 500 stays 500.
+            {rescalingCodes.length > 0 &&
+              ' Currencies with a different number of decimals are unavailable once there are entries, since they would multiply or divide every amount by 100.'}
           </p>
         </Card>
       </Section>

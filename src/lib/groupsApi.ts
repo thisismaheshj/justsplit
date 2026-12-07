@@ -251,9 +251,20 @@ export async function updateGroupFields(
   if (error) throw error;
 }
 
+/**
+ * A delete that row-level security refuses is not an error to Postgres: it
+ * just deletes nothing. Asking for the deleted rows back tells the two apart,
+ * so the screen can say why instead of reporting a success that reverts on
+ * the next load.
+ */
+function expectDeleted(rows: unknown[] | null, refusal: string): void {
+  if (!rows || rows.length === 0) throw new Error(refusal);
+}
+
 export async function deleteGroup(groupId: string): Promise<void> {
-  const { error } = await db().from('groups').delete().eq('id', groupId);
+  const { data, error } = await db().from('groups').delete().eq('id', groupId).select('id');
   if (error) throw error;
+  expectDeleted(data, 'Only the person who created this group can delete it.');
 }
 
 /** Someone with a finished account, as the people search shows them. */
@@ -364,8 +375,9 @@ export async function updateMember(
 
 /** Only safe for a member with no ledger history; the FK refuses otherwise. */
 export async function deleteMember(memberId: string): Promise<void> {
-  const { error } = await db().from('group_members').delete().eq('id', memberId);
+  const { data, error } = await db().from('group_members').delete().eq('id', memberId).select('id');
   if (error) throw error;
+  expectDeleted(data, 'That person was already removed. Reload to see the latest.');
 }
 
 export async function saveExpense(
@@ -390,8 +402,9 @@ export async function saveExpense(
 }
 
 export async function deleteExpense(expenseId: string): Promise<void> {
-  const { error } = await db().from('expenses').delete().eq('id', expenseId);
+  const { data, error } = await db().from('expenses').delete().eq('id', expenseId).select('id');
   if (error) throw error;
+  expectDeleted(data, 'Only the person who added this expense can delete it.');
 }
 
 export async function saveSettlement(groupId: string, s: Settlement): Promise<void> {
@@ -408,8 +421,9 @@ export async function saveSettlement(groupId: string, s: Settlement): Promise<vo
 }
 
 export async function deleteSettlement(id: string): Promise<void> {
-  const { error } = await db().from('settlements').delete().eq('id', id);
+  const { data, error } = await db().from('settlements').delete().eq('id', id).select('id');
   if (error) throw error;
+  expectDeleted(data, 'That settlement was already removed. Reload to see the latest.');
 }
 
 export async function saveRecurring(groupId: string, r: RecurringExpense): Promise<string> {

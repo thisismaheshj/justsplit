@@ -5,10 +5,12 @@ interface CurrencySelectorProps {
   id?: string;
   value: string;
   onChange: (value: string) => void;
+  /** Codes offered but greyed out, e.g. ones that would rescale stored amounts. */
+  disabledCodes?: string[];
   'aria-describedby'?: string;
 }
 
-export function CurrencySelector({ id, value, onChange, ...rest }: CurrencySelectorProps) {
+export function CurrencySelector({ id, value, onChange, disabledCodes = [], ...rest }: CurrencySelectorProps) {
   return (
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger id={id} aria-label="Currency" {...rest}>
@@ -16,7 +18,7 @@ export function CurrencySelector({ id, value, onChange, ...rest }: CurrencySelec
       </SelectTrigger>
       <SelectContent>
         {CURRENCIES.map((currency) => (
-          <SelectItem key={currency.code} value={currency.code}>
+          <SelectItem key={currency.code} value={currency.code} disabled={disabledCodes.includes(currency.code)}>
             {currency.symbol} {currency.code} — {currency.label}
           </SelectItem>
         ))}
