@@ -4,6 +4,7 @@ import { Sidebar } from './Sidebar';
 import { BottomNav } from './BottomNav';
 import { TopBar } from './TopBar';
 import { useRecurringCheck } from '@/hooks/useRecurringCheck';
+import { PhotoReminder } from '@/components/profile/PhotoReminder';
 
 /**
  * Nav chrome for every route except the full-screen setup flow.
@@ -39,6 +40,7 @@ export function AppShell() {
       </div>
 
       <BottomNav />
+      <PhotoReminder />
     </div>
   );
 }

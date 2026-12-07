@@ -42,6 +42,9 @@ export function Avatar({ person, size = 'md', className, ...props }: AvatarProps
         <img
           src={photo}
           alt={person.name}
+          // Google rate-limits profile photos (429) for requests that carry a
+          // referring site, which left some faces blank; without it they load.
+          referrerPolicy="no-referrer"
           decoding="async"
           draggable={false}
           onError={() => setFailedSrc(photo)}
