@@ -66,3 +66,77 @@ function downscaleSquare(dataUrl: string, maxDimension: number): Promise<string>
     image.src = dataUrl;
   });
 }
+
+/**
+ * For the crop step: read a picked file and decode it, so the crop dialog can
+ * show it and later draw the chosen square from it.
+ */
+export async function loadImageFile(file: File): Promise<HTMLImageElement> {
+  if (!file.type.startsWith('image/') && file.type !== '') {
+    throw new Error('Please choose an image file');
+  }
+  const dataUrl = await readAsDataUrl(file);
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error('Could not open that image. Try a JPEG or PNG.'));
+    image.src = dataUrl;
+  });
+}
+
+export interface CropState {
+  /** Multiplier on top of the scale that just covers the frame; 1 = fit. */
+  zoom: number;
+  /** Image centre offset from the frame centre, in frame pixels. */
+  x: number;
+  y: number;
+  /** Clockwise quarter turns, 0-3. */
+  rotation: number;
+}
+
+/** The image's size as shown in a frame of `frame` px, after rotation and zoom. */
+export function cropDisplaySize(image: { width: number; height: number }, crop: Pick<CropState, 'zoom' | 'rotation'>, frame: number) {
+  const turned = crop.rotation % 2 === 1;
+  const w = turned ? image.height : image.width;
+  const h = turned ? image.width : image.height;
+  const scale = (frame / Math.min(w, h)) * crop.zoom;
+  return { width: w * scale, height: h * scale, scale };
+}
+
+/** Keep the image covering the whole frame: no empty corners. */
+export function clampCrop(image: { width: number; height: number }, crop: CropState, frame: number): CropState {
+  const { width, height } = cropDisplaySize(image, crop, frame);
+  const maxX = Math.max(0, (width - frame) / 2);
+  const maxY = Math.max(0, (height - frame) / 2);
+  return {
+    ...crop,
+    x: Math.min(maxX, Math.max(-maxX, crop.x)),
+    y: Math.min(maxY, Math.max(-maxY, crop.y)),
+  };
+}
+
+/** Draw what the frame shows into a small square JPEG, the same format uploads always used. */
+export function renderCrop(
+  image: HTMLImageElement,
+  crop: CropState,
+  frame: number,
+  maxDimension = MAX_DIMENSION,
+): string {
+  const { scale } = cropDisplaySize(image, crop, frame);
+  // Never upscale past the source's own pixels.
+  const size = Math.round(Math.min(maxDimension, frame / scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Could not crop that image');
+  const k = size / frame;
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, size, size);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.translate(size / 2 + crop.x * k, size / 2 + crop.y * k);
+  ctx.rotate((crop.rotation * Math.PI) / 2);
+  ctx.scale(scale * k, scale * k);
+  ctx.drawImage(image, -image.width / 2, -image.height / 2);
+  return canvas.toDataURL('image/jpeg', QUALITY);
+}

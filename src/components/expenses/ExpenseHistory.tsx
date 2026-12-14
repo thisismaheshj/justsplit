@@ -30,6 +30,20 @@ export function ExpenseHistory() {
   const all = useMemo(() => selectTransactions(store), [store]);
   const filtered = useMemo(() => filterTransactions(all, filters), [all, filters]);
   const groups = useMemo(() => groupByDate(filtered), [filtered]);
+  /** Only people who appear in at least one expense or payment can be filtered on. */
+  const involvedPeople = useMemo(() => {
+    const ids = new Set<string>();
+    for (const t of all) {
+      if (t.type === 'expense') {
+        ids.add(t.paidBy);
+        t.participants.forEach((p) => ids.add(p.personId));
+      } else {
+        ids.add(t.from);
+        ids.add(t.to);
+      }
+    }
+    return store.people.filter((person) => ids.has(person.id));
+  }, [all, store.people]);
 
   const filterCount = Object.values(filters).filter(Boolean).length;
   const hasAny = all.length > 0;
@@ -86,7 +100,7 @@ export function ExpenseHistory() {
             <ExpenseFilters
               filters={filters}
               onChange={setFilters}
-              people={store.people}
+              people={involvedPeople}
               categories={store.categories}
             />
           </motion.div>

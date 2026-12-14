@@ -39,6 +39,17 @@ export async function fetchDashboardGroups(): Promise<DashboardGroup[]> {
   }));
 }
 
+/**
+ * Groups where you still owe or are owed come first; settled ones drop below.
+ * Otherwise the server's order (most recent activity first) is kept.
+ */
+export function sortUnsettledFirst(groups: DashboardGroup[]): DashboardGroup[] {
+  return groups
+    .map((group, index) => ({ group, index }))
+    .sort((a, b) => Number(a.group.myBalance === 0) - Number(b.group.myBalance === 0) || a.index - b.index)
+    .map(({ group }) => group);
+}
+
 export interface ActivityEntry {
   id: string;
   kind: 'expense' | 'settlement';

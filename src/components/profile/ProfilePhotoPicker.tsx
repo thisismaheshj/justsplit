@@ -2,7 +2,8 @@ import { useRef, useState } from 'react';
 import { Camera, Loader2, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/ui/avatar';
-import { fileToAvatarDataUrl, PROFILE_PHOTO_DIMENSION } from '@/lib/image';
+import { loadImageFile, PROFILE_PHOTO_DIMENSION } from '@/lib/image';
+import { PhotoCropDialog } from './PhotoCropDialog';
 import { cn } from '@/lib/utils';
 
 interface ProfilePhotoPickerProps {
@@ -23,12 +24,13 @@ interface ProfilePhotoPickerProps {
 export function ProfilePhotoPicker({ name, color, photo, onChange, errorId, invalid }: ProfilePhotoPickerProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [picked, setPicked] = useState<HTMLImageElement | null>(null);
 
   async function onFile(file: File | undefined) {
     if (!file) return;
     setBusy(true);
     try {
-      onChange(await fileToAvatarDataUrl(file, PROFILE_PHOTO_DIMENSION));
+      setPicked(await loadImageFile(file));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not use that image');
     } finally {
@@ -38,6 +40,15 @@ export function ProfilePhotoPicker({ name, color, photo, onChange, errorId, inva
 
   return (
     <div className="flex flex-col items-center gap-3">
+      <PhotoCropDialog
+        image={picked}
+        outputSize={PROFILE_PHOTO_DIMENSION}
+        onCancel={() => setPicked(null)}
+        onConfirm={(dataUrl) => {
+          setPicked(null);
+          onChange(dataUrl);
+        }}
+      />
       <input
         ref={inputRef}
         type="file"

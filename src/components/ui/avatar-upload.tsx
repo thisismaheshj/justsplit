@@ -3,7 +3,8 @@ import { Camera, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Avatar } from './avatar';
 import { Button } from './button';
-import { fileToAvatarDataUrl } from '@/lib/image';
+import { loadImageFile } from '@/lib/image';
+import { PhotoCropDialog } from '@/components/profile/PhotoCropDialog';
 
 interface AvatarUploadProps {
   name: string;
@@ -16,9 +17,19 @@ interface AvatarUploadProps {
 export function AvatarUpload({ name, color, photo, onChange }: AvatarUploadProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [picked, setPicked] = useState<HTMLImageElement | null>(null);
 
   return (
     <div className="flex items-center gap-3">
+      <PhotoCropDialog
+        image={picked}
+        outputSize={192}
+        onCancel={() => setPicked(null)}
+        onConfirm={(dataUrl) => {
+          setPicked(null);
+          onChange(dataUrl);
+        }}
+      />
       <Avatar person={{ name: name || '?', avatarColor: color, avatarPhoto: photo }} size="lg" />
       <div className="flex flex-col gap-1.5">
         <input
@@ -33,7 +44,7 @@ export function AvatarUpload({ name, color, photo, onChange }: AvatarUploadProps
             if (!file) return;
             setBusy(true);
             try {
-              onChange(await fileToAvatarDataUrl(file));
+              setPicked(await loadImageFile(file));
             } catch (error) {
               toast.error(error instanceof Error ? error.message : 'Could not use that image');
             } finally {

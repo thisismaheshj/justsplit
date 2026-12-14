@@ -17,6 +17,7 @@ import { ActivityFeed } from './ActivityFeed';
 import {
   fetchDashboardActivity,
   fetchDashboardGroups,
+  sortUnsettledFirst,
   totalsByCurrency,
   type ActivityEntry,
   type DashboardGroup,
@@ -39,7 +40,7 @@ export function DashboardView() {
       try {
         const [g, a] = await Promise.all([fetchDashboardGroups(), fetchDashboardActivity(10)]);
         if (cancelled) return;
-        setGroups(g);
+        setGroups(sortUnsettledFirst(g));
         setActivity(a);
       } catch (error) {
         if (cancelled) return;

@@ -1,4 +1,5 @@
-import { Search, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Check, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -22,14 +23,28 @@ interface ExpenseFiltersProps {
   categories: Category[];
 }
 
+const sameFilters = (a: TransactionFilters, b: TransactionFilters) =>
+  a.personId === b.personId && a.category === b.category && a.from === b.from && a.to === b.to;
+
+/**
+ * Search filters as you type. Person, category and dates are picked first and
+ * only take effect on Apply, so the list doesn't reshuffle mid-choice.
+ */
 export function ExpenseFilters({ filters, onChange, people, categories }: ExpenseFiltersProps) {
-  const set = (patch: Partial<TransactionFilters>) => onChange({ ...filters, ...patch });
+  const [draft, setDraft] = useState<TransactionFilters>(filters);
+  // Re-sync when applied filters change (Apply, Clear), but not on each
+  // keystroke in search, which would throw away an unapplied choice.
+  useEffect(() => setDraft(filters), [filters.personId, filters.category, filters.from, filters.to]);
+
+  const set = (patch: Partial<TransactionFilters>) => setDraft((prev) => ({ ...prev, ...patch }));
+  const pending = !sameFilters(draft, filters);
   const active =
     Boolean(filters.personId) ||
     Boolean(filters.category) ||
     Boolean(filters.from) ||
     Boolean(filters.to) ||
-    Boolean(filters.query);
+    Boolean(filters.query) ||
+    pending;
 
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
@@ -44,7 +59,7 @@ export function ExpenseFilters({ filters, onChange, people, categories }: Expens
           placeholder="Search descriptions and notes"
           className="pl-9"
           value={filters.query ?? ''}
-          onChange={(event) => set({ query: event.target.value || undefined })}
+          onChange={(event) => onChange({ ...filters, query: event.target.value || undefined })}
         />
       </div>
 
@@ -52,7 +67,7 @@ export function ExpenseFilters({ filters, onChange, people, categories }: Expens
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="filter-person">Person</Label>
           <Select
-            value={filters.personId ?? ANY}
+            value={draft.personId ?? ANY}
             onValueChange={(value) => set({ personId: value === ANY ? undefined : value })}
           >
             <SelectTrigger id="filter-person">
@@ -72,7 +87,7 @@ export function ExpenseFilters({ filters, onChange, people, categories }: Expens
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="filter-category">Category</Label>
           <Select
-            value={filters.category ?? ANY}
+            value={draft.category ?? ANY}
             onValueChange={(value) => set({ category: value === ANY ? undefined : value })}
           >
             <SelectTrigger id="filter-category">
@@ -93,8 +108,8 @@ export function ExpenseFilters({ filters, onChange, people, categories }: Expens
           <Label htmlFor="filter-from">From</Label>
           <DatePicker
             id="filter-from"
-            value={filters.from ?? ''}
-            max={filters.to}
+            value={draft.from ?? ''}
+            max={draft.to}
             onChange={(value) => set({ from: value || undefined })}
           />
         </div>
@@ -103,21 +118,32 @@ export function ExpenseFilters({ filters, onChange, people, categories }: Expens
           <Label htmlFor="filter-to">To</Label>
           <DatePicker
             id="filter-to"
-            value={filters.to ?? ''}
-            min={filters.from}
+            value={draft.to ?? ''}
+            min={draft.from}
             onChange={(value) => set({ to: value || undefined })}
           />
         </div>
       </div>
 
-      {active && (
-        <div>
-          <Button variant="ghost" size="sm" onClick={() => onChange({})}>
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {active && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setDraft({});
+              onChange({});
+            }}
+          >
             <X aria-hidden />
             Clear filters
           </Button>
-        </div>
-      )}
+        )}
+        <Button size="sm" disabled={!pending} onClick={() => onChange({ ...draft, query: filters.query })}>
+          <Check aria-hidden />
+          Apply
+        </Button>
+      </div>
     </div>
   );
 }

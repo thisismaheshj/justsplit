@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { totalsByCurrency, type DashboardGroup } from '@/lib/dashboardApi';
+import { sortUnsettledFirst, totalsByCurrency, type DashboardGroup } from '@/lib/dashboardApi';
 
 function group(overrides: Partial<DashboardGroup>): DashboardGroup {
   return {
@@ -87,5 +87,23 @@ describe('totalsByCurrency', () => {
       expect(Number.isInteger(value)).toBe(true);
     }
     expect(totals[0].net).toBe(1);
+  });
+});
+
+describe('sortUnsettledFirst', () => {
+  const g = (groupId: string, myBalance: number): DashboardGroup => ({
+    groupId,
+    name: groupId,
+    currency: 'INR',
+    memberCount: 2,
+    expenseCount: 1,
+    totalSpend: 100,
+    myBalance,
+    lastActivity: null,
+  });
+
+  it('puts groups with a balance first and keeps the original order within each', () => {
+    const sorted = sortUnsettledFirst([g('a', 0), g('b', 500), g('c', 0), g('d', -200)]);
+    expect(sorted.map((x) => x.groupId)).toEqual(['b', 'd', 'a', 'c']);
   });
 });
