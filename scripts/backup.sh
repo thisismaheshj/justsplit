@@ -69,23 +69,63 @@ if ! uri=$(security find-generic-password -a "$USER" -s "$KEYCHAIN_SERVICE" -w 2
   exit 1
 fi
 
+# launchd often starts this seconds after the Mac wakes, before Wi-Fi is back,
+# and pg_dump then fails to look up the host. Wait for the address to resolve
+# (up to WAIT_SECS) before trying, so a slow network is not taken for a
+# broken database.
+WAIT_SECS=300
+TRIES=3
+RETRY_SECS=60
+
+host=$(URI="$uri" /usr/bin/python3 -c 'import os, urllib.parse as u; print(u.urlsplit(os.environ["URI"]).hostname or "")')
+
+resolves() {
+  /usr/bin/python3 -c 'import socket, sys; socket.getaddrinfo(sys.argv[1], 5432)' "$host" >/dev/null 2>&1
+}
+
+waited=0
+until resolves; do
+  if ((waited >= WAIT_SECS)); then
+    log "FAILED: no internet for ${WAIT_SECS}s (could not look up $host). Will try again next time."
+    notify "Backup skipped: no internet. It will try again later."
+    exit 1
+  fi
+  sleep 10
+  waited=$((waited + 10))
+done
+((waited > 0)) && log "Network up after ${waited}s."
+
 stamp=$(date '+%Y-%m-%d_%H%M')
 dir="$BACKUP_ROOT/$stamp"
-mkdir -p "$dir"
 
 # Tables and data for the app itself, then the accounts that own them. The
 # auth schema belongs to Supabase, so only its rows are copied: restoring into
 # a fresh project means running supabase/migrations first, then these files.
-if "$PG_BIN/pg_dump" "$uri" --schema=public --no-owner --no-privileges | gzip >"$dir/public.sql.gz" \
-  && "$PG_BIN/pg_dump" "$uri" --data-only --table=auth.users --table=auth.identities | gzip >"$dir/auth-users.sql.gz"; then
-  size=$(du -sh "$dir" | cut -f1)
-  log "OK $stamp ($size)"
-else
+dump() {
+  mkdir -p "$dir"
+  "$PG_BIN/pg_dump" "$uri" --schema=public --no-owner --no-privileges | gzip >"$dir/public.sql.gz" \
+    && "$PG_BIN/pg_dump" "$uri" --data-only --table=auth.users --table=auth.identities | gzip >"$dir/auth-users.sql.gz"
+}
+
+attempt=1
+until dump; do
   rm -rf "$dir"
-  log "FAILED: pg_dump could not read the database. Is the project paused, or did the password change?"
-  notify "Backup failed. See ~/Backups/JustSplit/backup.log"
-  exit 1
-fi
+  if ((attempt >= TRIES)); then
+    if resolves; then
+      log "FAILED: pg_dump could not read the database after $TRIES tries. Is the project paused, or did the password change? See launchd.log."
+    else
+      log "FAILED: lost the internet connection during the backup. Will try again next time."
+    fi
+    notify "Backup failed. See ~/Backups/JustSplit/backup.log"
+    exit 1
+  fi
+  log "Try $attempt failed; retrying in ${RETRY_SECS}s."
+  sleep "$RETRY_SECS"
+  attempt=$((attempt + 1))
+done
+
+size=$(du -sh "$dir" | cut -f1)
+log "OK $stamp ($size)"
 
 # Oldest copies go once there are more than $KEEP.
 copies=$(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d -name '20*' | sort)
