@@ -8,7 +8,7 @@ import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SectionHeader } from '@/components/ui/section-header';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ProfileAvatar } from '@/components/profile/ProfileAvatar';
+import { WrapAvatarButton } from '@/components/wrap/WrapAvatarButton';
 
 import { OverallBalance } from './OverallBalance';
 import { GroupCard } from './GroupCard';
@@ -90,7 +90,7 @@ export function DashboardView() {
   return (
     <div className="flex flex-col gap-8">
       <div className="flex items-center gap-3">
-        <ProfileAvatar size="lg" className="ring-2 ring-card" />
+        <WrapAvatarButton size="lg" />
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-page font-display">
             {firstName ? `Hello, ${firstName}` : 'Overview'}

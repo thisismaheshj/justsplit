@@ -158,6 +158,25 @@
   }
 }
 
+/* JustSplit Wrapped: the story progress bars and the "new story" ring. */
+@keyframes wrap-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes wrap-ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.wrap-ring {
+  background: conic-gradient(from 0deg, #0052ff, #7a1fff, #ff3d6e, #ffb800, #c6ff3d, #00c2a8, #0052ff);
+  animation: wrap-ring-spin 6s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

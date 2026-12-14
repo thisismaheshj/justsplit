@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronsUpDown, LayoutGrid, LogOut, Settings, UserPen } from 'lucide-react';
+import { ChevronsUpDown, LayoutGrid, LogOut, Settings, Sparkles, UserPen } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,6 +11,7 @@ import {
 import { ProfileAvatar } from '@/components/profile/ProfileAvatar';
 import { EditProfileDialog } from '@/components/profile/EditProfileDialog';
 import { useAuthStore } from '@/store/useAuthStore';
+import { useWrapStore } from '@/store/useWrapStore';
 import { cn } from '@/lib/utils';
 
 /**
@@ -22,6 +23,8 @@ export function AccountMenu({ variant = 'avatar' }: { variant?: 'avatar' | 'side
   const profile = useAuthStore((s) => s.profile);
   const signOut = useAuthStore((s) => s.signOut);
   const [editing, setEditing] = useState(false);
+  const wrapYear = useWrapStore((s) => s.year);
+  const showWrap = useWrapStore((s) => s.show);
 
   return (
     <>
@@ -63,6 +66,10 @@ export function AccountMenu({ variant = 'avatar' }: { variant?: 'avatar' | 'side
           <DropdownMenuItem onSelect={() => setEditing(true)}>
             <UserPen aria-hidden />
             Edit profile
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={showWrap}>
+            <Sparkles aria-hidden />
+            Your {wrapYear} Wrap
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => navigate('/dashboard')}>
             <LayoutGrid aria-hidden />
