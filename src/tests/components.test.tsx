@@ -52,6 +52,23 @@ beforeEach(() => {
 });
 
 describe('AddExpenseForm', () => {
+  it('picks a category from the description until one is chosen by hand', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<AddExpenseForm />);
+    const group = () => within(screen.getByRole('radiogroup', { name: 'Category' }));
+    const checked = () => group().getByRole('radio', { checked: true });
+
+    expect(checked()).toHaveTextContent('Other');
+    await user.type(screen.getByLabelText(/description/i), 'auto to station');
+    expect(checked()).toHaveTextContent('Transport');
+    expect(screen.getByText(/picked from the description/i)).toBeInTheDocument();
+
+    await user.click(group().getByRole('radio', { name: /shopping/i }));
+    await user.clear(screen.getByLabelText(/description/i));
+    await user.type(screen.getByLabelText(/description/i), 'chai');
+    expect(checked()).toHaveTextContent('Shopping');
+  });
+
   it('keeps Save disabled until the required fields are filled in', async () => {
     const user = userEvent.setup();
     renderWithRouter(<AddExpenseForm />);

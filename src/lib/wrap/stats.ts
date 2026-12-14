@@ -4,6 +4,7 @@
  * loadWrap.ts does the fetching.
  */
 import { findCategory } from '@/lib/categories';
+import { effectiveCategory } from '@/lib/autoCategory';
 import type { Category, Expense, Group, Person, Settlement } from '@/types';
 
 export interface WrapGroupInput {
@@ -260,7 +261,8 @@ export function computeWrapStats(input: {
     if (!biggest || expense.amount > biggest.amount) biggest = ref;
     if (expense.amount > 0 && (!smallest || expense.amount < smallest.amount)) smallest = ref;
 
-    const cat = findCategory(group.categories, expense.category);
+    // Expenses left on "Other" are counted under what their description says.
+    const cat = findCategory(group.categories, effectiveCategory(expense, group.categories));
     const c = categories.get(cat.label) ?? {
       id: String(cat.id),
       label: cat.label,

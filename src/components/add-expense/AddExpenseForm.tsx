@@ -1,7 +1,7 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronDown, Save, Trash2 } from 'lucide-react';
+import { ChevronDown, Save, Sparkles, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { AmountField } from './AmountField';
@@ -24,6 +24,7 @@ import { useGroupStore } from '@/store/useGroupStore';
 import { selectActivePeople, selectLastPayer } from '@/store/selectors';
 import { validateExpense, type ExpenseField, type FieldErrors } from '@/lib/validation';
 import { todayString } from '@/lib/date';
+import { guessCategory } from '@/lib/autoCategory';
 import { cn } from '@/lib/utils';
 import type { Expense, RecurringFrequency } from '@/types';
 import { Users } from 'lucide-react';
@@ -67,9 +68,17 @@ export function AddExpenseForm({ expense }: AddExpenseFormProps) {
     () => expense?.paidBy ?? selectLastPayer(store) ?? people[0]?.id ?? '',
   );
   const [category, setCategory] = useState(expense?.category ?? 'other');
+  // Until someone taps a category, it follows what the description says.
+  // An expense saved with a real category keeps it.
+  const [categoryChosen, setCategoryChosen] = useState(Boolean(expense && expense.category !== 'other'));
   const [date, setDate] = useState(expense?.date ?? todayString());
   const [note, setNote] = useState(expense?.note ?? '');
   const [noteOpen, setNoteOpen] = useState(Boolean(expense?.note));
+
+  const guessed = categoryChosen ? null : guessCategory(description, note, store.categories);
+  useEffect(() => {
+    if (!categoryChosen) setCategory(guessed ?? 'other');
+  }, [categoryChosen, guessed]);
 
   const [repeat, setRepeat] = useState(false);
   const [frequency, setFrequency] = useState<RecurringFrequency>('monthly');
@@ -242,7 +251,20 @@ export function AddExpenseForm({ expense }: AddExpenseFormProps) {
         </Section>
 
         <Section title="Category">
-          <CategoryPicker categories={store.categories} value={category} onChange={setCategory} />
+          <CategoryPicker
+            categories={store.categories}
+            value={category}
+            onChange={(id) => {
+              setCategory(id);
+              setCategoryChosen(true);
+            }}
+          />
+          {guessed && (
+            <p className="flex items-center gap-1.5 text-caption text-muted-foreground">
+              <Sparkles className="size-3.5 text-primary" aria-hidden />
+              Picked from the description. Tap another to change it.
+            </p>
+          )}
         </Section>
 
         <Field id="expense-date" label="Date" error={errors.date}>
