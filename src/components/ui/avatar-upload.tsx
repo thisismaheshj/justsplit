@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
-import { Camera, Trash2 } from 'lucide-react';
+import { Camera, Crop, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Avatar } from './avatar';
 import { Button } from './button';
-import { loadImageFile } from '@/lib/image';
+import { loadImageFile, loadImageUrl } from '@/lib/image';
 import { PhotoCropDialog } from '@/components/profile/PhotoCropDialog';
 
 interface AvatarUploadProps {
@@ -62,6 +62,24 @@ export function AvatarUpload({ name, color, photo, onChange }: AvatarUploadProps
           <Camera aria-hidden />
           {photo ? 'Change photo' : 'Add photo'}
         </Button>
+        {photo && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={busy}
+            onClick={async () => {
+              try {
+                setPicked(await loadImageUrl(photo));
+              } catch (error) {
+                toast.error(error instanceof Error ? error.message : 'Could not open this photo');
+              }
+            }}
+          >
+            <Crop aria-hidden />
+            Adjust
+          </Button>
+        )}
         {photo && (
           <Button type="button" variant="ghost" size="sm" onClick={() => onChange(undefined)}>
             <Trash2 aria-hidden />

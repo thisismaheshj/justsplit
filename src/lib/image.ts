@@ -84,6 +84,21 @@ export async function loadImageFile(file: File): Promise<HTMLImageElement> {
   });
 }
 
+/**
+ * For re-adjusting a photo that is already saved: a data URL, or a web
+ * address such as a Google profile picture (fetched with CORS so the crop can
+ * still be drawn to a canvas).
+ */
+export function loadImageUrl(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    if (!src.startsWith('data:')) image.crossOrigin = 'anonymous';
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error('Could not open this photo. Choose it again to crop it.'));
+    image.src = src;
+  });
+}
+
 export interface CropState {
   /** Multiplier on top of the scale that just covers the frame; 1 = fit. */
   zoom: number;

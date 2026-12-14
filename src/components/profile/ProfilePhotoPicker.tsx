@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
-import { Camera, Loader2, Plus } from 'lucide-react';
+import { Camera, Crop, Loader2, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/ui/avatar';
-import { loadImageFile, PROFILE_PHOTO_DIMENSION } from '@/lib/image';
+import { loadImageFile, loadImageUrl, PROFILE_PHOTO_DIMENSION } from '@/lib/image';
 import { PhotoCropDialog } from './PhotoCropDialog';
 import { cn } from '@/lib/utils';
 
@@ -25,6 +25,19 @@ export function ProfilePhotoPicker({ name, color, photo, onChange, errorId, inva
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [picked, setPicked] = useState<HTMLImageElement | null>(null);
+
+  /** Re-open the crop screen on the photo already there. */
+  async function adjust() {
+    if (!photo) return;
+    setBusy(true);
+    try {
+      setPicked(await loadImageUrl(photo));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not open this photo');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function onFile(file: File | undefined) {
     if (!file) return;
@@ -94,14 +107,27 @@ export function ProfilePhotoPicker({ name, color, photo, onChange, errorId, inva
         </span>
       </button>
 
-      <button
-        type="button"
-        onClick={() => inputRef.current?.click()}
-        disabled={busy}
-        className="text-body font-medium text-primary underline-offset-4 hover:underline"
-      >
-        {photo ? 'Change photo' : 'Choose a photo'}
-      </button>
+      <div className="flex items-center gap-4">
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          disabled={busy}
+          className="text-body font-medium text-primary underline-offset-4 hover:underline"
+        >
+          {photo ? 'Change photo' : 'Choose a photo'}
+        </button>
+        {photo && (
+          <button
+            type="button"
+            onClick={() => void adjust()}
+            disabled={busy}
+            className="inline-flex items-center gap-1.5 text-body font-medium text-primary underline-offset-4 hover:underline"
+          >
+            <Crop className="size-4" aria-hidden />
+            Adjust
+          </button>
+        )}
+      </div>
     </div>
   );
 }
