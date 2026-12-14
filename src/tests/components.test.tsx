@@ -34,6 +34,7 @@ import userEvent from '@testing-library/user-event';
 import { AddExpenseForm } from '@/components/add-expense/AddExpenseForm';
 import { SettleUpForm } from '@/components/settle-up/SettleUpForm';
 import { PersonDetail } from '@/components/people/PersonDetail';
+import { useAuthStore } from '@/store/useAuthStore';
 
 import {
   makeExpense,
@@ -52,6 +53,24 @@ beforeEach(() => {
 });
 
 describe('AddExpenseForm', () => {
+  it('starts "Paid by" on you, even when someone else paid last, and lets you change it', async () => {
+    const me = makePerson('p-me', 'Priya', { userId: 'user-me' });
+    seedStore({
+      people: [mahesh, rahul, me],
+      expenses: [makeExpense('e1', 300, 'p-rahul', ['p-rahul', 'p-me'])],
+    });
+    useAuthStore.setState({ user: { id: 'user-me' } as never });
+    const user = userEvent.setup();
+    renderWithRouter(<AddExpenseForm />);
+
+    const payer = () => within(screen.getByRole('radiogroup', { name: /paid by/i }));
+    expect(payer().getByRole('radio', { checked: true })).toHaveTextContent('Priya');
+
+    await user.click(payer().getByRole('radio', { name: /rahul/i }));
+    expect(payer().getByRole('radio', { checked: true })).toHaveTextContent('Rahul');
+    useAuthStore.setState({ user: null });
+  });
+
   it('picks a category from the description until one is chosen by hand', async () => {
     const user = userEvent.setup();
     renderWithRouter(<AddExpenseForm />);

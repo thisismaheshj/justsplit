@@ -21,7 +21,8 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 
 import { useGroupStore } from '@/store/useGroupStore';
-import { selectActivePeople, selectLastPayer } from '@/store/selectors';
+import { selectActivePeople, selectDefaultPayer } from '@/store/selectors';
+import { useAuthStore } from '@/store/useAuthStore';
 import { validateExpense, type ExpenseField, type FieldErrors } from '@/lib/validation';
 import { todayString } from '@/lib/date';
 import { guessCategory } from '@/lib/autoCategory';
@@ -65,7 +66,7 @@ export function AddExpenseForm({ expense }: AddExpenseFormProps) {
 
   const [description, setDescription] = useState(expense?.description ?? '');
   const [paidBy, setPaidBy] = useState(
-    () => expense?.paidBy ?? selectLastPayer(store) ?? people[0]?.id ?? '',
+    () => expense?.paidBy ?? selectDefaultPayer(store, useAuthStore.getState().user?.id) ?? people[0]?.id ?? '',
   );
   const [category, setCategory] = useState(expense?.category ?? 'other');
   // Until someone taps a category, it follows what the description says.

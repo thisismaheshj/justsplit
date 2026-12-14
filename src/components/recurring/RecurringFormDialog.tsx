@@ -22,7 +22,8 @@ import { CategoryPicker } from '@/components/add-expense/CategoryPicker';
 import { amountToText, useSplitForm } from '@/components/add-expense/useSplitForm';
 
 import { useGroupStore, shouldCreateFirstOccurrence } from '@/store/useGroupStore';
-import { selectActivePeople, selectLastPayer } from '@/store/selectors';
+import { selectActivePeople, selectDefaultPayer } from '@/store/selectors';
+import { useAuthStore } from '@/store/useAuthStore';
 import { validateRecurring } from '@/lib/validation';
 import { todayString } from '@/lib/date';
 import type { RecurringExpense, RecurringFrequency } from '@/types';
@@ -72,7 +73,7 @@ function RecurringFormBody({
 
   const [description, setDescription] = useState(template?.description ?? '');
   const [paidBy, setPaidBy] = useState(
-    () => template?.paidBy ?? selectLastPayer(store) ?? people[0]?.id ?? '',
+    () => template?.paidBy ?? selectDefaultPayer(store, useAuthStore.getState().user?.id) ?? people[0]?.id ?? '',
   );
   const [category, setCategory] = useState(template?.category ?? 'bills');
   const [frequency, setFrequency] = useState<RecurringFrequency>(template?.frequency ?? 'monthly');

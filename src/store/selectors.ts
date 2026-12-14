@@ -145,6 +145,20 @@ export function selectLastPayer(
   return lastPayer ?? active[0].id;
 }
 
+/**
+ * Who "Paid by" starts on for a new expense: you, when you are in the group,
+ * since you are usually the one adding what you paid. Otherwise the last payer.
+ * It is only a starting point; the form lets you pick anyone.
+ */
+export function selectDefaultPayer(
+  state: Pick<AppState, 'expenses' | 'people'>,
+  userId: string | undefined,
+): string | undefined {
+  const active = selectActivePeople(state as Pick<AppState, 'people'>);
+  const me = userId ? active.find((p) => p.userId === userId) : undefined;
+  return me?.id ?? selectLastPayer(state);
+}
+
 /* --------------------- 8.3 Natural-language summaries -------------------- */
 
 export function describeTransfer(

@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 /**
  * Your photo with a story ring around it, like a new Instagram story. The ring
  * spins in colour until you have watched this year's Wrap, then turns quiet
- * grey; tapping it always opens the Wrap.
+ * grey. The "Wrap" tag stays either way, and tapping always opens the Wrap.
  */
 export function WrapAvatarButton({ size = 'lg', className }: { size?: AvatarProps['size']; className?: string }) {
   const show = useWrapStore((s) => s.show);
@@ -36,14 +36,13 @@ export function WrapAvatarButton({ size = 'lg', className }: { size?: AvatarProp
           <ProfileAvatar size={size} />
         </span>
       </span>
-      {!seen && (
-        <span
-          className="absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-primary px-1.5 py-px text-[10px] font-bold uppercase tracking-wide text-primary-foreground ring-2 ring-background"
-          aria-hidden
-        >
-          Wrap {String(year).slice(2)}
-        </span>
-      )}
+      {/* The tag stays after watching, so the Wrap is always easy to find. */}
+      <span
+        className="absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-primary px-1.5 py-px text-[10px] font-bold uppercase tracking-wide text-primary-foreground ring-2 ring-background"
+        aria-hidden
+      >
+        Wrap {String(year).slice(2)}
+      </span>
     </button>
   );
 }
