@@ -85,6 +85,16 @@ describe('computeWrapStats', () => {
     expect(stats.topGroup).toEqual({ name: 'Group flat', count: 3 });
   });
 
+  it('leaves Other and Transfers out of the top categories', () => {
+    const g = group('solo', 'INR', [makePerson('m', 'Mahesh', { userId: ME })], [
+      makeExpense('t', 5000000, 'm', ['m'], { date: '2026-04-01', category: 'transfers' }),
+      makeExpense('o', 4000000, 'm', ['m'], { date: '2026-04-02', category: 'other', description: 'Shivam' }),
+      makeExpense('f', 1000, 'm', ['m'], { date: '2026-04-03', category: 'food' }),
+    ]);
+    const s = computeWrapStats({ groups: [g], userId: ME, name: 'M', joinedAt: null, year: 2026 });
+    expect(s.topCategories.map((c) => c.id)).toEqual(['food']);
+  });
+
   it('builds a story that ends on the shareable summary', () => {
     const slides = buildWrapSlides(stats);
     expect(slides[0].id).toBe('intro');

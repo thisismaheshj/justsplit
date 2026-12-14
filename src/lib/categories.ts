@@ -9,6 +9,10 @@ export const DEFAULT_CATEGORIES: Category[] = [
   { id: 'entertainment', label: 'Entertainment', icon: 'Film' },
   { id: 'shopping', label: 'Shopping', icon: 'ShoppingBag' },
   { id: 'bills', label: 'Bills', icon: 'Receipt' },
+  { id: 'health', label: 'Health', icon: 'Stethoscope' },
+  // Money handed to someone (family, a loan, a committee payment) rather
+  // than spent on something.
+  { id: 'transfers', label: 'Transfers', icon: 'ArrowLeftRight' },
   { id: 'other', label: 'Other', icon: 'MoreHorizontal' },
 ];
 

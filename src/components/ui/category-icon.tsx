@@ -1,4 +1,5 @@
 import {
+  ArrowLeftRight,
   Bed,
   Beer,
   Car,
@@ -47,6 +48,7 @@ export const ICON_MAP: Record<string, LucideIcon> = {
   Music,
   Beer,
   Ticket,
+  ArrowLeftRight,
 };
 
 export function resolveIcon(name: string): LucideIcon {

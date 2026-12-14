@@ -25,14 +25,39 @@ describe('guessCategory', () => {
     ['Sbi CC', 'bills'],
     ['blinkit', 'groceries'],
     ['annanas', 'groceries'],
+    // Hindi in Devanagari
+    ['दोपहर का खाना', 'food'],
+    ['स्टेशन से ऑटो', 'transport'],
+    ['होटल का कमरा', 'hotel'],
+    ['बिजली का बिल', 'bills'],
+    ['सब्ज़ी और फल', 'groceries'],
+    ['पापा को दिए', 'transfers'],
+    ['दवाई', 'health'],
+    // Hinglish
+    ['ghar ka kiraya', 'rent'],
+    ['sabzi mandi', 'groceries'],
+    ['daaru party', 'entertainment'],
+    ['Papa by scanner', 'transfers'],
+    ['BC', 'transfers'],
+    ['Pending', 'transfers'],
+    ['Karan medicine', 'health'],
+    ['nimbu pani cash', 'food'],
+    ['Protien bar and lassi', 'food'],
   ])('%s → %s', (text, expected) => {
     expect(guess(text)).toBe(expected);
   });
 
   it('leaves things it cannot place alone', () => {
-    expect(guess('papa to shivam')).toBeNull();
+    expect(guess('Shivam')).toBeNull();
     expect(guess('gauri kedareshwar mandir')).toBeNull();
     expect(guess('')).toBeNull();
+  });
+
+  it('does not mistake longer words for family or money words', () => {
+    expect(guess('papaya')).toBeNull();
+    expect(guess('cashew')).toBeNull();
+    expect(guess('dadar')).toBeNull();
+    expect(guess('lentils')).toBeNull();
   });
 
   it('does not match a short word inside a longer one', () => {
@@ -55,6 +80,6 @@ describe('effectiveCategory', () => {
   it('keeps a category someone picked and guesses only for Other', () => {
     expect(effectiveCategory({ category: 'rent', description: 'chai' })).toBe('rent');
     expect(effectiveCategory({ category: 'other', description: 'chai' })).toBe('food');
-    expect(effectiveCategory({ category: 'other', description: 'pending' })).toBe('other');
+    expect(effectiveCategory({ category: 'other', description: 'Shivam' })).toBe('other');
   });
 });

@@ -111,6 +111,8 @@ const CATEGORY_EMOJI: Record<string, string> = {
   entertainment: '🎬',
   shopping: '🛍️',
   bills: '🧾',
+  health: '💊',
+  transfers: '🤝',
   other: '✨',
 };
 
@@ -275,8 +277,10 @@ export function computeWrapStats(input: {
     categories.set(cat.label, c);
   }
 
+  // "Other" says nothing about a year, and Transfers is money handed over
+  // rather than spent, so neither competes for top category.
   const topCategories = [...categories.values()]
-    .filter((c) => c.count > 0)
+    .filter((c) => c.count > 0 && c.id !== 'other' && c.id !== 'transfers')
     .sort((a, b) => b.amount - a.amount || b.count - a.count)
     .slice(0, 5);
   const busiestMonth = argMax(monthlyCounts);
